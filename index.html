@@ -1,0 +1,561 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍎 사과 게임</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px 10px;
+    background: #fff5ed;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    color: #63302c;
+}
+
+h1 {
+    color: #e53945;
+    margin: 5px 0 20px;
+}
+
+.game-info {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.info-box {
+    background: white;
+    padding: 12px 25px;
+    border-radius: 15px;
+    box-shadow: 0 3px 8px #0001;
+    min-width: 120px;
+}
+
+.info-box span {
+    display: block;
+    font-size: 14px;
+    color: #888;
+}
+
+.info-box strong {
+    font-size: 26px;
+    color: #e53945;
+}
+
+#timerBar {
+    width: min(100%, 650px);
+    height: 10px;
+    background: #f3d4d0;
+    border-radius: 10px;
+    margin: 0 auto 15px;
+    overflow: hidden;
+}
+
+#timerProgress {
+    height: 100%;
+    width: 100%;
+    background: #e53945;
+    transition: width 0.3s;
+}
+
+#sumBox {
+    margin: 12px auto;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(17, minmax(0, 1fr));
+    gap: 3px;
+    width: min(100%, 680px);
+    margin: auto;
+    padding: 7px;
+    background: #f8dcd5;
+    border-radius: 12px;
+    touch-action: none;
+    user-select: none;
+}
+
+.cell {
+    aspect-ratio: 1;
+    min-width: 0;
+    background: #fff0e9;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.apple {
+    width: 90%;
+    height: 90%;
+    border-radius: 45% 45% 43% 43%;
+    background: radial-gradient(
+        circle at 30% 25%,
+        #ff8888,
+        #f22f42 48%,
+        #bd102d
+    );
+    box-shadow: 0 2px 3px #9004;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: clamp(9px, 2.2vw, 17px);
+    font-weight: 900;
+    text-shadow: 0 1px 3px #650018;
+    position: relative;
+    transition: transform 0.12s;
+}
+
+.apple::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: 25%;
+    width: 18%;
+    height: 17%;
+    background: #398d42;
+    border-radius: 100% 0 100% 0;
+    transform: rotate(-25deg);
+}
+
+.cell.selected {
+    background: #ffcc66;
+    outline: 2px solid #f39b24;
+}
+
+.cell.selected .apple {
+    transform: scale(.88);
+}
+
+.cell.empty {
+    background: #f5d8d0;
+}
+
+@keyframes disappear {
+    to {
+        transform: scale(0);
+        opacity: 0;
+    }
+}
+
+.apple.removing {
+    animation: disappear .22s ease forwards;
+}
+
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+button {
+    border: none;
+    border-radius: 12px;
+    padding: 13px 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#startBtn {
+    background: #e53945;
+    color: white;
+}
+
+#restartBtn {
+    background: #ffca70;
+    color: #63302c;
+}
+
+button:hover {
+    filter: brightness(.95);
+}
+
+#message {
+    min-height: 25px;
+    font-weight: bold;
+    color: #e53945;
+}
+
+#result {
+    display: none;
+    background: white;
+    max-width: 350px;
+    margin: 20px auto;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 4px 15px #0002;
+}
+
+#result h2 {
+    color: #e53945;
+}
+
+@media(max-width: 480px) {
+    body {
+        padding: 12px 4px;
+    }
+
+    #board {
+        gap: 2px;
+        padding: 4px;
+    }
+
+    .cell {
+        border-radius: 3px;
+    }
+
+    .info-box {
+        padding: 10px 15px;
+        min-width: 110px;
+    }
+
+    .game-info {
+        gap: 8px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🍎 사과 게임 🍎</h1>
+
+<div class="game-info">
+    <div class="info-box">
+        <span>⭐ 현재 점수</span>
+        <strong id="score">0</strong>
+    </div>
+
+    <div class="info-box">
+        <span>⏰ 남은 시간</span>
+        <strong id="time">120</strong>
+    </div>
+</div>
+
+<div id="timerBar">
+    <div id="timerProgress"></div>
+</div>
+
+<div id="sumBox">
+    선택한 숫자의 합 :
+    <span id="sum">0</span> / 10
+</div>
+
+<div id="board"></div>
+
+<p id="message">게임 시작 버튼을 눌러 주세요!</p>
+
+<div class="buttons">
+    <button id="startBtn">▶ 게임 시작</button>
+    <button id="restartBtn">↻ 다시 시작</button>
+</div>
+
+<div id="result">
+    <h2>🏆 게임 종료!</h2>
+    <p>최종 점수</p>
+    <h1 id="finalScore">0점</h1>
+    <button id="againBtn" style="background:#e53945;color:white">
+        다시 도전하기
+    </button>
+</div>
+
+<script>
+const COLS = 17;
+const ROWS = 10;
+const TOTAL = COLS * ROWS;
+const GAME_TIME = 120;
+
+let apples = [];
+let selected = new Set();
+let score = 0;
+let timeLeft = GAME_TIME;
+let running = false;
+let timer = null;
+let dragging = false;
+let startCell = null;
+
+const board = document.getElementById("board");
+const scoreDisplay = document.getElementById("score");
+const timeDisplay = document.getElementById("time");
+const sumDisplay = document.getElementById("sum");
+const message = document.getElementById("message");
+
+function createBoard() {
+    apples = Array.from(
+        { length: TOTAL },
+        () => Math.floor(Math.random() * 9) + 1
+    );
+
+    selected.clear();
+    renderBoard();
+}
+
+function renderBoard() {
+    board.innerHTML = "";
+
+    apples.forEach((number, index) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.index = index;
+
+        if (number === 0) {
+            cell.classList.add("empty");
+        } else {
+            const apple = document.createElement("div");
+            apple.className = "apple";
+            apple.textContent = number;
+            cell.appendChild(apple);
+        }
+
+        if (selected.has(index)) {
+            cell.classList.add("selected");
+        }
+
+        board.appendChild(cell);
+    });
+
+    updateSum();
+}
+
+function updateSum() {
+    let sum = 0;
+
+    selected.forEach(index => {
+        sum += apples[index];
+    });
+
+    sumDisplay.textContent = sum;
+
+    document.getElementById("sumBox").style.color =
+        sum === 10 ? "#159447" :
+        sum > 10 ? "#e53945" : "#63302c";
+}
+
+function updateScore() {
+    scoreDisplay.textContent = score;
+}
+
+function updateTime() {
+    timeDisplay.textContent = timeLeft;
+
+    document.getElementById("timerProgress").style.width =
+        (timeLeft / GAME_TIME * 100) + "%";
+}
+
+function getCellIndex(x, y) {
+    const element = document.elementFromPoint(x, y);
+    const cell = element?.closest(".cell");
+
+    if (!cell || !board.contains(cell)) {
+        return null;
+    }
+
+    return Number(cell.dataset.index);
+}
+
+function selectRectangle(endIndex) {
+    if (endIndex === null || startCell === null) return;
+
+    selected.clear();
+
+    const x1 = startCell % COLS;
+    const y1 = Math.floor(startCell / COLS);
+
+    const x2 = endIndex % COLS;
+    const y2 = Math.floor(endIndex / COLS);
+
+    const minX = Math.min(x1, x2);
+    const maxX = Math.max(x1, x2);
+    const minY = Math.min(y1, y2);
+    const maxY = Math.max(y1, y2);
+
+    for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+            const index = y * COLS + x;
+
+            if (apples[index] !== 0) {
+                selected.add(index);
+            }
+        }
+    }
+
+    renderBoard();
+}
+
+board.addEventListener("pointerdown", event => {
+    if (!running) return;
+
+    const index = getCellIndex(event.clientX, event.clientY);
+
+    if (index === null || apples[index] === 0) return;
+
+    event.preventDefault();
+
+    dragging = true;
+    startCell = index;
+
+    board.setPointerCapture(event.pointerId);
+
+    selectRectangle(index);
+});
+
+board.addEventListener("pointermove", event => {
+    if (!dragging || !running) return;
+
+    event.preventDefault();
+
+    const index = getCellIndex(event.clientX, event.clientY);
+
+    if (index !== null) {
+        selectRectangle(index);
+    }
+});
+
+board.addEventListener("pointerup", () => {
+    if (!dragging) return;
+
+    dragging = false;
+
+    checkSelection();
+
+    startCell = null;
+});
+
+board.addEventListener("pointercancel", () => {
+    dragging = false;
+    startCell = null;
+    selected.clear();
+    renderBoard();
+});
+
+function checkSelection() {
+    let sum = 0;
+
+    selected.forEach(index => {
+        sum += apples[index];
+    });
+
+    if (sum === 10 && selected.size > 0) {
+        removeApples();
+    } else {
+        message.textContent =
+            sum > 10
+                ? "❌ 합계가 10을 넘었습니다!"
+                : "다시 선택해 보세요!";
+
+        selected.clear();
+        renderBoard();
+    }
+}
+
+function removeApples() {
+    const indexes = [...selected];
+
+    indexes.forEach(index => {
+        const cell = board.children[index];
+        const apple = cell.querySelector(".apple");
+
+        if (apple) {
+            apple.classList.add("removing");
+        }
+    });
+
+    score += indexes.length;
+    updateScore();
+
+    message.textContent =
+        "🎉 성공! " + indexes.length + "개의 사과 제거!";
+
+    setTimeout(() => {
+        indexes.forEach(index => {
+            apples[index] = 0;
+        });
+
+        selected.clear();
+        renderBoard();
+    }, 220);
+}
+
+function startGame() {
+    clearInterval(timer);
+
+    score = 0;
+    timeLeft = GAME_TIME;
+    running = true;
+    dragging = false;
+    startCell = null;
+
+    updateScore();
+    updateTime();
+
+    createBoard();
+
+    message.textContent = "🍎 합계 10을 만들어 보세요!";
+
+    document.getElementById("result").style.display = "none";
+
+    timer = setInterval(() => {
+        if (!running) return;
+
+        timeLeft--;
+
+        updateTime();
+
+        if (timeLeft <= 0) {
+            endGame();
+        }
+    }, 1000);
+}
+
+function endGame() {
+    running = false;
+    dragging = false;
+
+    clearInterval(timer);
+
+    document.getElementById("finalScore").textContent =
+        score + "점";
+
+    document.getElementById("result").style.display = "block";
+
+    message.textContent = "⏰ 시간이 종료되었습니다!";
+}
+
+document.getElementById("startBtn").addEventListener(
+    "click",
+    () => {
+        if (!running) startGame();
+    }
+);
+
+document.getElementById("restartBtn").addEventListener(
+    "click",
+    startGame
+);
+
+document.getElementById("againBtn").addEventListener(
+    "click",
+    startGame
+);
+
+// 처음 화면에 사과 배치
+createBoard();
+
+</script>
+</body>
+</html>
